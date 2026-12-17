@@ -1,0 +1,425 @@
+DOCTYPE html>
+<html lang="ta">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Wall Scale - சுவர் அளவீடு</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: #0f172a; color: #f8fafc; padding-bottom: 76px; }
+    header { background: #1e293b; padding: 14px 16px; border-bottom: 1px solid #334155; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 20; }
+    header h1 { font-size: 18px; color: #38bdf8; }
+    header span { font-size: 12px; color: #94a3b8; }
+
+    .tabs { position: fixed; bottom: 0; left: 0; right: 0; background: #1e293b; border-top: 1px solid #334155; display: grid; grid-template-columns: repeat(3, 1fr); z-index: 30; }
+    .tab-btn { padding: 12px 6px; background: none; border: none; color: #94a3b8; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .tab-btn.active { color: #38bdf8; background: #0f172a; border-top: 2px solid #38bdf8; }
+
+    .container { padding: 14px; max-width: 680px; margin: 0 auto; }
+    .section { display: none; }
+    .section.active { display: block; }
+
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+    .card h2 { font-size: 15px; margin-bottom: 10px; color: #e2e8f0; }
+
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+    .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+    label { display: block; font-size: 12px; color: #cbd5e1; margin-bottom: 4px; }
+    input, select { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #f8fafc; font-size: 14px; }
+
+    .btn { width: 100%; padding: 11px 14px; border-radius: 8px; border: none; font-size: 14px; font-weight: 600; cursor: pointer; margin-top: 6px; }
+    .btn-primary { background: #0284c7; color: #fff; }
+    .btn-success { background: #16a34a; color: #fff; }
+    .btn-secondary { background: #334155; color: #f1f5f9; }
+    .btn-danger { background: #dc2626; color: #fff; padding: 7px 10px; font-size: 12px; width: auto; margin-top: 0; }
+
+    .cam-box { position: relative; background: #000; border-radius: 10px; overflow: hidden; min-height: 230px; display: flex; align-items: center; justify-content: center; border: 1px solid #475569; }
+    video, canvas { width: 100%; max-height: 300px; object-fit: cover; display: block; }
+    .overlay-badge { position: absolute; top: 8px; left: 8px; background: rgba(15,23,42,0.8); color: #38bdf8; padding: 4px 8px; border-radius: 6px; font-size: 11px; }
+    .a4-guide { position: absolute; width: 42%; height: 58%; border: 2px dashed #facc15; border-radius: 6px; pointer-events: none; display: none; }
+    .a4-guide.show { display: block; }
+
+    .status-msg { font-size: 12px; color: #fbbf24; margin-top: 8px; line-height: 1.4; }
+    .summary-box { background: #0f172a; border: 1px dashed #38bdf8; border-radius: 10px; padding: 12px; margin-top: 10px; }
+    .summary-line { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; }
+    .summary-line strong { color: #38bdf8; }
+
+    .record-item { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+    .record-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .gallery-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .gallery-card { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 8px; }
+    .gallery-card img { width: 100%; height: 130px; object-fit: cover; border-radius: 6px; margin-bottom: 6px; }
+    .gallery-card p { font-size: 11px; color: #cbd5e1; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Wall Scale</h1>
+    <span>சுவர் அளவீடு & பெயிண்ட் கணிப்பு</span>
+  </header>
+
+  <div class="container">
+    <!-- TAB 1: MEASURE -->
+    <div id="tab-measure" class="section active">
+      <div class="card">
+        <h2>1. சுவர் வகை & பயன்முறை</h2>
+        <div class="row">
+          <div>
+            <label>சுவர் / பகுதி வகை</label>
+            <select id="surfaceType" onchange="toggleDepthField()">
+              <option value="Inner Wall">உள் சுவர் (Inner Wall)</option>
+              <option value="Outer Wall">வெளிச் சுவர் (Outer Wall - WHD)</option>
+              <option value="Ceiling">மேற்கூரை (Ceiling)</option>
+              <option value="Wood Surface">மரப் பகுதி (Wood Surface)</option>
+            </select>
+          </div>
+          <div>
+            <label>அளவீட்டு முறை</label>
+            <select id="measureMode" onchange="toggleA4Guide()">
+              <option value="No A4">A4 தாள் இல்லாமல் (Reference-Free)</option>
+              <option value="With A4">A4 தாள் அளவுகோல் (With A4)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label>அறை / இடம் பெயர்</label>
+            <input type="text" id="roomName" placeholder="எ.கா: Hall / Bedroom 1" />
+          </div>
+          <div>
+            <label>வாடிக்கையாளர் / Site பெயர்</label>
+            <input type="text" id="clientName" placeholder="எ.கா: Kumar Site" />
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>2. கேமரா காட்சி & படம் எடுத்தல்</h2>
+        <div class="row">
+          <div>
+            <label>கேமரா திசை</label>
+            <select id="cameraFacing">
+              <option value="environment">பின் கேமரா (Rear Camera)</option>
+              <option value="user">முன் கேமரா (Front Camera)</option>
+            </select>
+          </div>
+          <div>
+            <label>Zoom அளவு: <span id="zoomLabel">1.0x</span></label>
+            <input type="range" id="zoomRange" min="1" max="4" step="0.1" value="1" oninput="applyZoom()" />
+          </div>
+        </div>
+
+        <div class="cam-box">
+          <video id="video" autoplay playsinline muted></video>
+          <div id="a4Guide" class="a4-guide"></div>
+          <div class="overlay-badge" id="camBadge">கேமரா ஆஃப்</div>
+        </div>
+
+        <div class="row">
+          <button class="btn btn-primary" onclick="startCamera()">கேமரா தொடங்கு</button>
+          <button class="btn btn-secondary" onclick="stopCamera()">கேமரா நிறுத்து</button>
+        </div>
+        <button class="btn btn-success" onclick="capturePhoto()">படம் எடுத்து Gallery-ல் சேமி</button>
+        <canvas id="canvas" style="display:none;"></canvas>
+        <div id="camStatus" class="status-msg">குறிப்பு: APK செயலியில் Camera அனுமதியை 'Allow' செய்யவும். கேமரா கிடைக்காவிட்டாலும் கீழே நேரடியாக அளவுகளை உள்ளிடலாம்.</div>
+      </div>
+
+      <div class="card">
+        <h2>3. அளவுகள் & கழித்தல் (அடியில் / Feet)</h2>
+        <div class="row-3">
+          <div>
+            <label>அகலம் (Width ft)</label>
+            <input type="number" id="widthFt" step="0.1" min="0" placeholder="16" oninput="calculateArea()" />
+          </div>
+          <div>
+            <label>உயரம் (Height ft)</label>
+            <input type="number" id="heightFt" step="0.1" min="0" placeholder="10" oninput="calculateArea()" />
+          </div>
+          <div id="depthBox" style="display:none;">
+            <label>ஆழம் (Depth ft)</label>
+            <input type="number" id="depthFt" step="0.1" min="0" placeholder="1" oninput="calculateArea()" />
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label>கதவு / ஜன்னல் கழிப்பு (Sq.Ft)</label>
+            <input type="number" id="deductSqFt" step="0.1" min="0" value="0" oninput="calculateArea()" />
+          </div>
+          <div>
+            <label>2-Coat பரப்பளவு / லிட்டர் (Sq.Ft/L)</label>
+            <input type="number" id="coverageRate" step="1" min="10" value="130" oninput="calculateArea()" />
+          </div>
+        </div>
+
+        <div class="summary-box">
+          <div class="summary-line"><span>மொத்தப் பரப்பளவு:</span><strong id="grossArea">0.0 Sq.Ft</strong></div>
+          <div class="summary-line"><span>கழித்த பின் நிகரப் பரப்பளவு:</span><strong id="netArea">0.0 Sq.Ft</strong></div>
+          <div class="summary-line"><span>தேவையான பெயிண்ட் (2 Coats):</span><strong id="paintLiters">0.00 Liters</strong></div>
+        </div>
+
+        <button class="btn btn-primary" onclick="saveMeasurement()">அளவீட்டைச் சேமி (Save)</button>
+        <button class="btn btn-success" onclick="shareCurrentWhatsApp()">WhatsApp-ல் பகிர்</button>
+      </div>
+    </div>
+
+    <!-- TAB 2: SAVED -->
+    <div id="tab-saved" class="section">
+      <div class="card">
+        <div class="record-top">
+          <h2>சேமிக்கப்பட்ட அளவீடுகள்</h2>
+          <button class="btn btn-danger" onclick="clearAllRecords()">அனைத்தையும் அழி</button>
+        </div>
+        <div id="savedList"></div>
+      </div>
+    </div>
+
+    <!-- TAB 3: GALLERY -->
+    <div id="tab-gallery" class="section">
+      <div class="card">
+        <h2>எடுக்கப்பட்ட படங்கள் (Gallery)</h2>
+        <div id="galleryList" class="gallery-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('measure', this)">Measure</button>
+    <button class="tab-btn" onclick="switchTab('saved', this)">Saved</button>
+    <button class="tab-btn" onclick="switchTab('gallery', this)">Gallery</button>
+  </div>
+
+  <script>
+    const STORAGE_RECORDS = 'wall_scale_records_v1';
+    const STORAGE_PHOTOS = 'wall_scale_photos_v1';
+    let currentStream = null;
+    let currentTrack = null;
+
+    function switchTab(tabName, btnEl) {
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + tabName).classList.add('active');
+      if (btnEl) btnEl.classList.add('active');
+      if (tabName === 'saved') renderSaved();
+      if (tabName === 'gallery') renderGallery();
+    }
+
+    function toggleDepthField() {
+      const type = document.getElementById('surfaceType').value;
+      document.getElementById('depthBox').style.display = type === 'Outer Wall' ? 'block' : 'none';
+      calculateArea();
+    }
+
+    function toggleA4Guide() {
+      const mode = document.getElementById('measureMode').value;
+      document.getElementById('a4Guide').classList.toggle('show', mode === 'With A4');
+    }
+
+    function calculateArea() {
+      const w = parseFloat(document.getElementById('widthFt').value) || 0;
+      const h = parseFloat(document.getElementById('heightFt').value) || 0;
+      const d = parseFloat(document.getElementById('depthFt').value) || 0;
+      const type = document.getElementById('surfaceType').value;
+      const deduct = parseFloat(document.getElementById('deductSqFt').value) || 0;
+      const rate = parseFloat(document.getElementById('coverageRate').value) || 130;
+
+      let gross = w * h;
+      if (type === 'Outer Wall' && d > 0) {
+        gross = gross + (2 * (w + h) * d * 0.25);
+      }
+      const net = Math.max(0, gross - deduct);
+      const liters = net / rate;
+
+      document.getElementById('grossArea').textContent = gross.toFixed(1) + ' Sq.Ft';
+      document.getElementById('netArea').textContent = net.toFixed(1) + ' Sq.Ft';
+      document.getElementById('paintLiters').textContent = liters.toFixed(2) + ' Liters';
+
+      return { gross, net, liters };
+    }
+
+    async function startCamera() {
+      stopCamera();
+      const statusEl = document.getElementById('camStatus');
+      const badgeEl = document.getElementById('camBadge');
+      const facing = document.getElementById('cameraFacing').value;
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        statusEl.textContent = 'இந்தச் சூழலில் நேரடி கேமரா API கிடைக்கவில்லை. கீழே உள்ள எண்களில் அளவுகளை உள்ளிடலாம்.';
+        return;
+      }
+
+      try {
+        currentStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: facing } },
+          audio: false
+        });
+        const video = document.getElementById('video');
+        video.srcObject = currentStream;
+        currentTrack = currentStream.getVideoTracks()[0] || null;
+        badgeEl.textContent = 'கேமரா இயங்குகிறது';
+        statusEl.textContent = 'கேமரா வெற்றிகரமாகத் திறந்தது.';
+        applyZoom();
+      } catch (err) {
+        badgeEl.textContent = 'கேமரா அனுமதி தேவை';
+        statusEl.textContent = 'கேமரா அனுமதி மறுக்கப்பட்டது அல்லது கிடைக்கவில்லை (' + err.name + '). ஆப் Settings-ல் Camera அனுமதியை Allow செய்து மீண்டும் முயற்சிக்கவும்.';
+      }
+    }
+
+    function stopCamera() {
+      if (currentStream) {
+        currentStream.getTracks().forEach(t => t.stop());
+        currentStream = null;
+        currentTrack = null;
+      }
+      document.getElementById('video').srcObject = null;
+      document.getElementById('camBadge').textContent = 'கேமரா ஆஃப்';
+    }
+
+    async function applyZoom() {
+      const zoomVal = parseFloat(document.getElementById('zoomRange').value) || 1;
+      document.getElementById('zoomLabel').textContent = zoomVal.toFixed(1) + 'x';
+      const video = document.getElementById('video');
+      video.style.transform = 'scale(' + zoomVal + ')';
+
+      if (currentTrack && currentTrack.getCapabilities) {
+        const caps = currentTrack.getCapabilities();
+        if (caps.zoom) {
+          const clamped = Math.min(caps.max, Math.max(caps.min, zoomVal));
+          try {
+            await currentTrack.applyConstraints({ advanced: [{ zoom: clamped }] });
+          } catch (_) {}
+        }
+      }
+    }
+
+    function capturePhoto() {
+      const video = document.getElementById('video');
+      const statusEl = document.getElementById('camStatus');
+      if (!currentStream || !video.videoWidth) {
+        statusEl.textContent = 'முதலில் "கேமரா தொடங்கு" பொத்தானை அழுத்தவும்.';
+        return;
+      }
+      const canvas = document.getElementById('canvas');
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.75);
+
+      const photos = JSON.parse(localStorage.getItem(STORAGE_PHOTOS) || '[]');
+      photos.unshift({
+        id: Date.now(),
+        img: dataUrl,
+        room: document.getElementById('roomName').value || 'Wall Photo',
+        date: new Date().toLocaleString('ta-IN')
+      });
+      localStorage.setItem(STORAGE_PHOTOS, JSON.stringify(photos.slice(0, 25)));
+      statusEl.textContent = 'படம் Gallery-ல் சேமிக்கப்பட்டது!';
+    }
+
+    function getCurrentRecordData() {
+      const { gross, net, liters } = calculateArea();
+      return {
+        id: Date.now(),
+        surfaceType: document.getElementById('surfaceType').value,
+        measureMode: document.getElementById('measureMode').value,
+        roomName: document.getElementById('roomName').value.trim() || 'Room',
+        clientName: document.getElementById('clientName').value.trim() || 'Site',
+        widthFt: parseFloat(document.getElementById('widthFt').value) || 0,
+        heightFt: parseFloat(document.getElementById('heightFt').value) || 0,
+        depthFt: parseFloat(document.getElementById('depthFt').value) || 0,
+        deductSqFt: parseFloat(document.getElementById('deductSqFt').value) || 0,
+        grossArea: gross.toFixed(1),
+        netArea: net.toFixed(1),
+        paintLiters: liters.toFixed(2),
+        date: new Date().toLocaleString('ta-IN')
+      };
+    }
+
+    function saveMeasurement() {
+      const rec = getCurrentRecordData();
+      if (rec.widthFt <= 0 || rec.heightFt <= 0) {
+        alert('தயவுசெய்து அகலம் (Width) மற்றும் உயரம் (Height) மதிப்புகளை உள்ளிடவும்.');
+        return;
+      }
+      const records = JSON.parse(localStorage.getItem(STORAGE_RECORDS) || '[]');
+      records.unshift(rec);
+      localStorage.setItem(STORAGE_RECORDS, JSON.stringify(records));
+      alert('அளவீடு சேமிக்கப்பட்டது!');
+    }
+
+    function formatWhatsAppText(rec) {
+      return [
+        '*Wall Scale - அளவீட்டு அறிக்கை*',
+        'Site / வாடிக்கையாளர்: ' + rec.clientName,
+        'அறை / பகுதி: ' + rec.roomName + ' (' + rec.surfaceType + ')',
+        'முறை: ' + rec.measureMode,
+        'அளவு: ' + rec.widthFt + 'ft x ' + rec.heightFt + 'ft' + (rec.surfaceType === 'Outer Wall' ? ' x ' + rec.depthFt + 'ft' : ''),
+        'கழிப்பு: ' + rec.deductSqFt + ' Sq.Ft',
+        'நிகரப் பரப்பளவு: *' + rec.netArea + ' Sq.Ft*',
+        'பெயிண்ட் தேவை (2 Coats): *' + rec.paintLiters + ' Liters*'
+      ].join('\n');
+    }
+
+    function shareCurrentWhatsApp() {
+      const rec = getCurrentRecordData();
+      const url = 'https://wa.me/?text=' + encodeURIComponent(formatWhatsAppText(rec));
+      window.open(url, '_blank');
+    }
+
+    function renderSaved() {
+      const listEl = document.getElementById('savedList');
+      const records = JSON.parse(localStorage.getItem(STORAGE_RECORDS) || '[]');
+      if (!records.length) {
+        listEl.innerHTML = '<p style="color:#94a3b8;font-size:13px;">இன்னும் எந்த அளவீடும் சேமிக்கப்படவில்லை.</p>';
+        return;
+      }
+      listEl.innerHTML = records.map(r => `
+        <div class="record-item">
+          <div class="record-top">
+            <strong>${r.roomName} — ${r.netArea} Sq.Ft</strong>
+            <button class="btn btn-danger" onclick="deleteRecord(${r.id})">நீக்கு</button>
+          </div>
+          <p style="font-size:12px;color:#cbd5e1;margin-bottom:6px;">
+            ${r.clientName} | ${r.surfaceType} | ${r.widthFt}×${r.heightFt}ft | Paint: <b>${r.paintLiters} L</b>
+          </p>
+          <p style="font-size:11px;color:#64748b;">${r.date}</p>
+        </div>
+      `).join('');
+    }
+
+    function deleteRecord(id) {
+      const records = JSON.parse(localStorage.getItem(STORAGE_RECORDS) || '[]').filter(r => r.id !== id);
+      localStorage.setItem(STORAGE_RECORDS, JSON.stringify(records));
+      renderSaved();
+    }
+
+    function clearAllRecords() {
+      if (confirm('சேமிக்கப்பட்ட அனைத்து அளவீடுகளையும் அழிக்கவா?')) {
+        localStorage.removeItem(STORAGE_RECORDS);
+        renderSaved();
+      }
+    }
+
+    function renderGallery() {
+      const galleryEl = document.getElementById('galleryList');
+      const photos = JSON.parse(localStorage.getItem(STORAGE_PHOTOS) || '[]');
+      if (!photos.length) {
+        galleryEl.innerHTML = '<p style="color:#94a3b8;font-size:13px;grid-column:span 2;">படங்கள் எதுவும் சேமிக்கப்படவில்லை.</p>';
+        return;
+      }
+      galleryEl.innerHTML = photos.map(p => `
+        <div class="gallery-card">
+          <img src="${p.img}" alt="${p.room}" />
+          <p><strong>${p.room}</strong></p>
+          <p>${p.date}</p>
+        </div>
+      `).join('');
+    }
+
+    toggleA4Guide();
+    calculateArea();
+  </script>
+</body>
+</html>
